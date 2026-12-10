@@ -13,7 +13,7 @@
 | What I'd do differently with more time | README → [H](../README.md#h-what-id-do-differently-with-more-time) | Done |
 | Screenshots | `docs/screenshots/` | Present, but they show the interface **before** the current visual design; new shot list in [DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
 | Video | Outline in [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | **Not recorded yet** |
-| GitHub repository | — | **Not created or pushed yet** |
+| GitHub repository | https://github.com/KirthikR/documind-ai | Published |
 
 ## Functionality and evidence
 | Capability | Implementation | Evidence |

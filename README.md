@@ -29,7 +29,7 @@ Supporting documents: [docs/architecture.md](docs/architecture.md) (detailed des
 2. **Ask** a question, optionally limited to selected documents.
 3. **Read** the answer. Every factual sentence carries a citation like `[1]`. If nothing relevant is found the app shows "Not found in your documents"; if the model's text can't be tied to a citation the answer is withheld rather than shown.
 4. **Inspect** a citation to see the file, page, passage position and the matching excerpt.
-5. **Continue later.** Follow-up questions use the conversation so far, and conversations are saved in the browser (History menu: reopen, delete, clear).
+5. **Follow up and continue later.** The model receives a bounded window of the conversation so far (up to the last 10 messages), but the document search embeds only the latest question; short follow-ups such as "what about the gateway?" are not rewritten into standalone search queries, so they work best when they name what they refer to. Conversations are saved in the browser (History menu: reopen, delete, clear).
 
 The interface is a light, glass-style workspace: three panels on desktop, library and chat with a slide-over evidence sheet on tablets, and one panel with a bottom tab bar on phones. It respects reduced-motion, reduced-transparency and high-contrast settings.
 
@@ -300,14 +300,14 @@ What is missing: a metrics system, tracing, dashboards and alerting. Logs go to 
 | No application-level caching | Single user, low volume; caching answers risks staleness | None | Repeated questions cost a model call each time |
 | Public vs private evaluation data | A real job description can't be published | Real cases kept private; fictional posting with the same case structure published | Historical live results don't apply directly to the public set |
 
-### In my own words
+### Why I made these decisions
 **1. Custom RAG pipeline instead of LangChain/LangGraph**
 
 I chose to implement the RAG pipeline directly in Python rather than introducing LangChain or LangGraph. The application has a relatively straightforward retrieval and generation workflow, so a custom implementation gave me direct control over document processing, chunking, embedding, retrieval, context construction and citation validation. It also kept the dependencies and abstractions smaller, making the pipeline easier to understand, debug and test.
 
 **2. Separating ChromaDB and SQLite responsibilities**
 
-I used ChromaDB for vector storage and similarity search, while SQLite manages document metadata and lifecycle state. This separation gives each component a clear responsibility: SQLite acts as the source of truth for document state, while ChromaDB handles semantic retrieval. I also implemented cleanup and recovery handling to keep the two stores consistent when document operations fail.
+I used ChromaDB for vector storage and similarity search (it also stores each chunk's text), while SQLite manages document metadata and lifecycle state. This separation gives each component a clear responsibility: SQLite acts as the source of truth for document state, while ChromaDB handles semantic retrieval. I also implemented cleanup and recovery handling to keep the two stores consistent when document operations fail.
 
 **3. Server-validated citations**
 
@@ -355,6 +355,8 @@ I treated Claude Code as a development assistant rather than allowing it to make
 - **Don't:** hide failures by weakening tests or removing assertions.
 
 My goal was to use AI to improve development speed while keeping technical decisions, review and acceptance under my control.
+
+**Disclosure:** AI tools assisted with implementation and helped draft, structure and polish this documentation. I reviewed the technical decisions, verified the changes and take responsibility for the final submission.
 
 Examples from this project where that review changed the outcome:
 - An investigation into short answers traced them to one line in the system prompt, not to the token limit, which is why the fix was a prompt change rather than a bigger budget.
@@ -429,7 +431,7 @@ Error codes by status: 400 `invalid_multipart`, `missing_file` · 404 `not_found
 - **Synchronous ingestion in a single process**; large PDFs (up to the 300-page limit) haven't been timed, and PDF parsing runs in-process without a time limit.
 - **No streaming**; detailed answers take several seconds.
 - **Cost:** answers in the evaluation cost about 45–130 Neurons each (about 75 on average), so the free 10,000 Neurons per day allow roughly 130 answers.
-- **Retrieval** uses only the current question; follow-ups aren't rewritten using the conversation.
+- **Retrieval** embeds only the latest question. The conversation is sent to the model as context, but it isn't used to rewrite follow-ups into standalone search queries, so a vague follow-up can retrieve the wrong passages.
 - **Citations** are passage-level; TXT files have no page numbers; a bracketed number such as `[2023]` in an answer is treated as a citation marker and removed.
 - **Conversation history** is stored per browser, isn't synchronised and holds answer text and excerpts until cleared.
 - **OCR, document viewer and summarisation** are not built.
