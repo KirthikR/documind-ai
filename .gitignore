@@ -37,3 +37,6 @@ backend/eval/reports/
 
 # Private evaluation data (real third-party documents; never publish)
 backend/eval/datasets/private/
+
+# Logs
+*.log

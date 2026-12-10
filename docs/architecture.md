@@ -1,28 +1,23 @@
-# DocuMind AI: architecture (approved v2)
+# DocuMind AI: architecture
 
-This document records the approved architecture and marks which parts exist today.
+This document describes the implemented design in more detail than the README: component boundaries, ingestion and recovery, retrieval, conversational RAG and the frontend.
 
-- **Implemented in Phase 1B:** configuration, logging, CORS, lifespan startup, SQLite and Chroma initialisation, and the health endpoints.
-- **Implemented in Phase 2A:** ingestion and indexing (see "Ingestion and recovery").
-- **Implemented in Phase 2B:** retrieval, request IDs and retrieval evaluation (see "Retrieval").
-- **Implemented in Phase 2C:** grounded conversational answers with server-side citations (see "Conversational RAG").
-- **Implemented in Phase 3:** the frontend workspace (document library, grounded chat, evidence panel), verified end to end in real Chrome against the live stack (see "Frontend").
-- **Implemented later:** browser-saved conversation history, and a visual redesign of the workspace (design tokens, responsive tablet layout, accessibility fallbacks); see "Frontend".
+- **Implemented:** configuration, logging, CORS, startup and health endpoints; ingestion and indexing (see "Ingestion and recovery"); retrieval, request IDs and the retrieval evaluation (see "Retrieval"); grounded conversational answers with server-side citations (see "Conversational RAG"); the frontend workspace (document library, grounded chat, evidence panel), browser-saved conversation history and the responsive, accessible visual design (see "Frontend").
 - **Not built:** streaming, authentication and rate limiting, a document viewer.
 
 ## Components and boundaries
 
-| Component | Responsibility | Phase |
-|---|---|---|
-| Next.js frontend | Upload UI, document list, chat, citation display. Talks only to FastAPI through `src/lib/api.ts`. Holds no secrets. | 1B shell / 2 |
-| FastAPI API layer (`app/api`) | HTTP routing, Pydantic validation, error mapping. No business logic. | 1B |
-| Config (`app/config.py`) | pydantic-settings; fails fast at startup. | 1B |
-| Logging (`app/logging_config.py`) | JSON lines on stdlib logging. Never logs secrets or document text. | 1B |
-| Registry (`app/stores/registry.py`) | SQLite document metadata and ingestion state. | 1B init / 2 |
-| Vector store (`app/stores/vector_store.py`) | Chroma collection using cosine distance, verified at startup. | 1B init / 2 |
-| Ingestion | Streamed upload, validation, extraction, normalisation, page-bounded chunking. | 2 |
-| Embeddings / retrieval / generation / citations | OpenAI calls, top-k search, grounded answers, citations built by the backend. | 2 |
-| Evaluation (`backend/eval`) | Manual live evaluation against sample questions. | 2 |
+| Component | Responsibility |
+|---|---|
+| Next.js frontend | Upload UI, document list, chat, citation display. Talks only to FastAPI through `src/lib/api.ts`. Holds no secrets. |
+| FastAPI API layer (`app/api`) | HTTP routing, Pydantic validation, error mapping. No business logic. |
+| Config (`app/config.py`) | pydantic-settings; fails fast at startup. |
+| Logging (`app/logging_config.py`) | JSON lines on stdlib logging. Never logs secrets or document text. |
+| Registry (`app/stores/registry.py`) | SQLite document metadata and ingestion state. |
+| Vector store (`app/stores/vector_store.py`) | Chroma collection using cosine distance, verified at startup. |
+| Ingestion | Streamed upload, validation, extraction, normalisation, page-bounded chunking. |
+| Embeddings / retrieval / generation / citations | Provider calls (Cloudflare Workers AI by default, OpenAI optional), top-k search, grounded answers, citations built by the backend. |
+| Evaluation (`backend/eval`) | Offline dataset and scorer checks, and capped live evaluation against sample questions. |
 
 ## Startup and health
 
@@ -40,7 +35,7 @@ A process with invalid startup configuration **never serves** `/ready`. The 503 
 - The API exposes the raw value as `distance`, never as "score".
 - `RETRIEVAL_MAX_DISTANCE` is **unset** by default. A threshold is introduced only after evaluation has compared the distance distributions of answerable and unanswerable questions.
 
-## Original Phase 2 requirements (all implemented; see the sections below)
+## Design requirements (all implemented; see the sections below)
 
 ### Empty retrieval
 - If retrieval returns no chunks (no ready documents, or every result filtered out), the backend returns `status: "not_found"` **without calling the LLM**. A test must assert that the LLM client is not invoked.
@@ -64,7 +59,7 @@ A process with invalid startup configuration **never serves** `/ready`. The 503 
 ### Retrieval must use only ready documents
 - Every Chroma query must be filtered to `DocumentService.ready_document_ids()`. Documents that are `failed` or `deleting` may still have leftover vectors in Chroma, and those vectors must never be returned.
 
-## Ingestion and recovery (implemented in Phase 2A)
+## Ingestion and recovery
 
 ### Upload sequence (`POST /api/documents`)
 1. **Size pre-check.** If `Content-Length` is larger than `MAX_UPLOAD_BYTES + 64 KiB`, respond 413 without reading the body.
@@ -115,10 +110,10 @@ Every Chroma exception, and any mismatch in the ID-set check, returns `503 vecto
 
 ### Chroma embedding-function configuration
 - The collection uses `ExternalEmbeddingFunction`, registered through Chroma's supported `@register_embedding_function` API. Its persisted config holds `{model, dimensions}`, and calling it raises, because DocuMind always supplies its own embeddings.
-- This replaces the Phase 1B `embedding_function=None`, which Chroma stored as a deprecated "legacy" config.
-- On first start, an **empty** Phase 1B collection (cosine, legacy config) is replaced automatically. A non-empty one, or one using a different distance metric, stops startup with an explanation.
+- This replaces an earlier `embedding_function=None` setting, which Chroma stored as a deprecated "legacy" config.
+- On first start, an **empty** collection created with that earlier setting (cosine, legacy config) is replaced automatically. A non-empty one, or one using a different distance metric, stops startup with an explanation.
 
-## Retrieval (implemented in Phase 2B)
+## Retrieval
 
 ### Modules
 - `app/retrieval/query.py`: `normalise_query` and `validate_query`.
@@ -148,7 +143,7 @@ Every Chroma exception, and any mismatch in the ID-set check, returns `503 vecto
 - **Removed:** soft hyphen, zero-width space, word joiner, BOM, bidirectional controls and C0/C1 control characters.
 - **Not applied:** PDF line-break de-hyphenation and NFKC.
 - **Rejected:** questions containing lone surrogates, or with no letter or digit.
-- **Known limitation:** the *document* normaliser from Phase 2A still removes ZWJ/ZWNJ. Changing it would mean re-indexing, so it is deferred.
+- **Known limitation:** the *document* normaliser used at ingestion still removes ZWJ/ZWNJ. Changing it would mean re-indexing, so it is deferred.
 
 ### Distance
 - Cosine distance is `d = 1 − cos`, in the range [0, 2]; lower means closer.
@@ -244,11 +239,11 @@ Implemented offline first. Then verified live: the Stage 8 smoke test, the Stage
 ### Readiness
 `openai_configured` is renamed `provider_configured`. It reports the selected embedding provider's credentials and does not imply chat readiness.
 
-## Conversational RAG (Phase 2C)
+## Conversational RAG
 
 Implemented and tested offline first. Then verified live with Llama 3.3 70B:
-- **Phase 2D:** 4 chat calls in a temporary environment (grounded, unanswerable, prompt injection, history).
-- **Phase 2E:** 3 calls in Docker.
+- **First live check:** 4 chat calls in a temporary environment (grounded, unanswerable, prompt injection, history).
+- **Docker check:** 3 calls in Docker.
 - **Playwright end-to-end suite:** 7 calls through the real UI.
 
 ### Modules
@@ -311,7 +306,7 @@ Implemented and tested offline first. Then verified live with Llama 3.3 70B:
 - **Logging:** counts, token usage and timings only.
 - **Readiness** is unchanged: chat credentials are validated at startup.
 
-## Frontend (Phase 3)
+## Frontend
 
 **Structure:** a single-page Next.js workspace, `src/components/workspace/Workspace.tsx`. All state lives in the client; there's no server-side data fetching.
 - `lib/api.ts`: the only module that calls the backend. It uses the typed contract in `lib/types.ts`; errors arrive as `ApiError(status, code, message, documentId)`.
