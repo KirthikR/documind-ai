@@ -1,0 +1,27 @@
+Corrin Relay - Technical Specification (fictional product)
+
+This specification describes the Corrin Relay, a fictional gateway invented for testing a document question-answering system. It is a different product from the Quillfen Gateway and deliberately uses similar terminology.
+
+1. Purpose
+The Corrin Relay collects readings from Corrin soil probes and forwards them to the Corrin data service. It is intended for farms and small research plots.
+
+2. Radio
+The relay communicates with probes in the 915 MHz band. Typical range is 1.1 kilometres with clear line of sight. A single relay supports up to 32 sensors; additional probes require a second relay.
+
+3. Power
+The relay requires a 24 V DC supply. A battery backup keeps the relay running for twelve hours during power cuts.
+
+4. Environmental limits
+The operating temperature range is from minus ten to plus fifty degrees Celsius. The enclosure is rated IP65.
+
+5. Data upload
+Readings are uploaded to the Corrin data service every ten minutes. When the connection is lost, the relay stores up to three days of readings.
+
+6. Application programming interface
+The Corrin data service offers a REST interface. Each account is limited to 60 requests per minute; further requests are rejected with HTTP 429. API keys are issued per project.
+
+7. Maintenance
+Clean the solar panel monthly during the growing season and inspect cable glands every year.
+
+8. Installation
+Mount the relay on a post at least two metres high, away from metal sheds, and confirm that every probe appears in the dashboard before leaving.

@@ -1,0 +1,7 @@
+Tallowmere Ferry Service - Passenger Facts (fictional, synthetic test document)
+
+The Tallowmere ferry crosses from Pellin Quay to Ardsey Island in 35 minutes.
+The first sailing of the day departs at 07:15 and the last returns at 19:40.
+The vessel is named the Grey Heron and carries up to 120 passengers.
+Bicycles travel free, but dogs must be kept on a lead on the open deck.
+A single adult fare costs 4 credits.

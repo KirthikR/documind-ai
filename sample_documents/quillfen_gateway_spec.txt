@@ -1,0 +1,30 @@
+Quillfen Gateway - Technical Specification (fictional product)
+
+This specification describes the Quillfen Gateway, a fictional device invented for testing a document question-answering system. It is not a real product.
+
+1. Purpose
+The Quillfen Gateway collects measurements from Quillfen Water Sensors over a long-range radio link and forwards them to the Quillfen cloud service. One gateway serves an entire monitoring site such as a reservoir, a river reach or a wetland.
+
+2. Radio
+The gateway communicates with sensors in the 868 MHz band. The typical range is 2.4 kilometres with clear line of sight, reduced to roughly 600 metres in dense forest. Each gateway supports a maximum of 64 sensors. Adding a sixty-fifth sensor is rejected by the gateway and reported in the dashboard.
+
+3. Power
+The gateway requires a 12 V DC supply and draws less than four watts on average. An optional solar kit with a 40 W panel and a backup battery keeps the gateway running for five days without sunlight.
+
+4. Environmental limits
+The operating temperature range is from minus twenty to plus fifty-five degrees Celsius. The enclosure is rated IP66 and must be mounted at least one metre above the highest expected flood level.
+
+5. Data upload
+Buffered sensor measurements are uploaded to the cloud every fifteen minutes. When the uplink is unavailable, the gateway stores up to fourteen days of measurements and uploads them in order once the connection returns.
+
+6. Application programming interface
+The cloud service exposes a REST interface for retrieving measurements. Each account may make at most 120 requests per minute; requests above this rate receive an HTTP 429 response with a Retry-After header. Authentication uses per-account API tokens that can be revoked from the dashboard.
+
+7. Security
+All radio traffic between sensors and the gateway is encrypted with keys generated during pairing. The gateway refuses firmware images that are not signed by Quillfen. Remote administration is disabled by default and must be enabled locally on the device.
+
+8. Maintenance
+Inspect the antenna mount and cable seals every six months. Replace the backup battery of the solar kit every three years. Gateway firmware is updated automatically, at most once per week, during a maintenance window that the site owner can configure.
+
+9. Installation checklist
+Confirm power availability, check line of sight to the furthest sensor, record the gateway serial number in the dashboard, pair sensors one at a time, and verify that the first upload has arrived before leaving the site.

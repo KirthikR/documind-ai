@@ -1,0 +1,39 @@
+# Secrets / local env (keep the template)
+.env
+.env.*
+!.env.example
+
+# Runtime data (SQLite registry, Chroma index, temp uploads)
+backend/data/
+backend/data-*/
+data/
+data-*/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Retrieval evaluation output (regenerate with python -m eval.runner)
+backend/eval/reports/
+
+# Private evaluation data (real third-party documents; never publish)
+backend/eval/datasets/private/

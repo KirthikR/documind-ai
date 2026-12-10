@@ -1,0 +1,54 @@
+# Local stack (Cloudflare Workers AI provider + its own data volume).
+# OpenAI with the original data volume: see docker-compose.openai.yml.
+# Never run `docker compose down -v` (it deletes the declared data volume).
+#
+# Two distinct network paths:
+#   browser (host)  -> backend : http://localhost:8000  (published port; baked into the FE bundle)
+#   container       -> backend : http://backend:8000    (Compose network only; unused in v1)
+services:
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      # Provider and data directory are pinned together: vectors from different
+      # embedding models must never share a store (startup also refuses a mismatch).
+      EMBEDDING_PROVIDER: cloudflare
+      DATA_DIR: /app/data-cloudflare
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000}
+    ports:
+      # Loopback only: the API has no authentication, so it must not be reachable from
+      # other machines on the network.
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - documind-data-cloudflare:/app/data-cloudflare
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3).status == 200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Build-time value; the browser calls this URL directly.
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  # Cloudflare (EmbeddingGemma 2, 768-d) data. The original OpenAI-era volume
+  # (documind-ai_documind-data) is intentionally not declared here, so no command run
+  # against this file can remove it.
+  documind-data-cloudflare:

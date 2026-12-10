@@ -1,0 +1,21 @@
+Marrowby Air Monitor - Frequently Asked Questions (fictional product)
+
+This FAQ describes the Marrowby Air Monitor, a fictional device invented for testing a document question-answering system. It deliberately uses wording similar to other test documents.
+
+How long does the battery last?
+The Marrowby Air Monitor runs for nine months on its rechargeable battery. Running the particulate fan continuously reduces battery life to about four months.
+
+How do I pair a new monitor with a hub?
+Hold the pairing button for three seconds until the status light turns green. The monitor appears in the hub list within two minutes.
+
+What does the warranty cover?
+The Marrowby Air Monitor has a one-year limited warranty covering manufacturing defects. Water damage is not covered.
+
+How often does the monitor upload data?
+Readings are uploaded to the hub every five minutes. If the hub is offline, the monitor keeps the last forty-eight hours of readings.
+
+Which measurements does the monitor record?
+The monitor records fine particulate matter, carbon dioxide, humidity and air temperature.
+
+How do I perform a factory reset?
+Press and hold the reset pin for fifteen seconds using the supplied tool. The status light flashes red three times when the reset is complete.

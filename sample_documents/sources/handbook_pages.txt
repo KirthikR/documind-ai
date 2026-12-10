@@ -1,0 +1,31 @@
+Larkspur Ridge Field Station - Staff Handbook (fictional)
+
+Welcome to Larkspur Ridge Field Station. This handbook is a fictional document created for testing a document question-answering system. The station studies alpine meadows, glacial streams and migratory birds. It is staffed all year by a core team of nine researchers and up to twenty seasonal assistants. The station director is responsible for safety, budgets and visitor approvals. New staff should read every section of this handbook during their first week and confirm completion with the station coordinator.
+===PAGE===
+Working Hours and Remote Work
+
+Standard working hours at the station are 08:00 to 16:30, Monday to Friday, with a thirty-minute lunch break. Field teams may shift their hours to follow weather windows, provided the shift is recorded on the duty board before departure. Remote work is permitted for data analysis and writing tasks for up to two days per week, subject to approval by your team lead. Remote work is never permitted during the spring snowmelt survey, when every researcher must be on site.
+===PAGE===
+Leave Policy
+
+Employees in their first year receive fourteen days of paid leave. From the second year onward the allowance increases to twenty-one days. Leave requests must be submitted at least ten working days in advance through the staff portal. Unused leave may be carried over into the following year, up to a maximum of five days. Sick leave is separate from paid leave and requires a note from a medical practitioner after three consecutive days of absence.
+===PAGE===
+Equipment and Field Safety
+
+All field staff must carry a charged handheld radio and complete a radio check-in every ninety minutes while outside the station perimeter. Teams of fewer than two people may not travel above the tree line. Insulated boots, a helmet and a reflective jacket are mandatory on glacier approaches. If a team misses two consecutive check-ins, the duty officer starts the search protocol and notifies the regional rescue service.
+===PAGE===
+Travel and Expenses
+
+Staff travelling to conferences or partner sites receive a daily allowance of forty-two credits for meals and local transport. Accommodation must be booked through the station travel desk. Expense claims must be submitted with original receipts within thirty days of returning. Claims submitted later than thirty days require written approval from the station director and may be refused.
+===PAGE===
+Data Handling and Retention
+
+Raw sensor data and field notebooks are digitised daily. Station servers are backed up every night to the off-site archive known as the Cedar Vault. Research data must be retained for seven years after the end of the project that produced it. Personal data about volunteers is deleted after twelve months unless the volunteer consents to longer storage. Never copy raw data to personal devices.
+===PAGE===
+Visitors and Guests
+
+Visiting researchers may stay at the station for up to fourteen nights per year without a formal agreement. Longer stays require a signed visiting researcher agreement approved by the station director. Guests of staff may stay for two nights and must be registered at the front desk on arrival. Visitors must be accompanied by a staff member at all times when outside the station perimeter.
+===PAGE===
+Station Vehicles
+
+Station vehicles may be used only for station business and must be booked through the duty board. Drivers record the mileage in the vehicle log after every trip. Staff who use a private car for station business can claim a mileage rate of thirty cents per kilometre, which is separate from the travel allowance for conferences. Vehicles must be returned with at least half a tank of fuel.

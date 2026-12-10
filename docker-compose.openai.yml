@@ -1,0 +1,19 @@
+# Optional override: run the backend with the OpenAI provider on the ORIGINAL data volume.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.openai.yml up --build
+#
+# Requires OPENAI_API_KEY in .env. The original volume is declared `external`, so Compose
+# never creates or deletes it (not even with `down -v`). Do not mix providers on one volume.
+services:
+  backend:
+    environment:
+      EMBEDDING_PROVIDER: openai
+      CHAT_PROVIDER: openai
+      DATA_DIR: /app/data
+    volumes: !override
+      - documind-data-openai:/app/data
+
+volumes:
+  documind-data-openai:
+    external: true
+    name: documind-ai_documind-data

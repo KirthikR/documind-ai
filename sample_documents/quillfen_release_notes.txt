@@ -1,0 +1,24 @@
+Quillfen Water Sensor - Firmware Release Notes (fictional product)
+
+These release notes describe a fictional device invented for testing a document question-answering system. They mention battery life, pairing and measurements, but they describe history and changes rather than current specifications.
+
+Firmware 1.2
+Initial public release. The battery estimate shown in the dashboard was fifteen months. Pairing required holding the pairing button for three seconds.
+
+Firmware 1.4
+Improved the power management of the radio. The dashboard battery estimate was revised upward after field trials, but the estimate is only a guide and depends on water temperature. Fixed a rare crash when the sensor was paired with two gateways in quick succession.
+
+Firmware 2.0
+The pairing hold time changed to five seconds in firmware 2.0 to prevent accidental pairing in crowded installations. The status light now blinks blue while pairing instead of white.
+
+Firmware 2.1
+Added conductivity compensation for temperature. Turbidity readings above 400 units are now flagged as possibly unreliable.
+
+Firmware 2.2
+The default measurement interval was shortened from ten minutes in earlier versions. Measurements stored before an update are kept. Known issue: sensors in water below two degrees Celsius may report conductivity with a short delay after waking.
+
+Firmware 2.3
+Security update: radio encryption keys are now rotated every ninety days. No change to battery behaviour, warranty terms or submersion limits.
+
+Upgrade advice
+Updates install automatically overnight. A sensor that has not contacted a gateway for more than thirty days installs all pending updates in order the next time it connects.

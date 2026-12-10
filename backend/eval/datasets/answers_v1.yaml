@@ -1,0 +1,797 @@
+# Answer-quality evaluation dataset v1 (P0).
+#
+# Every `evidence.quote` must appear verbatim (whitespace-collapsed) in the named document as
+# extracted by the application's own extraction code, and every `facts` pattern must match
+# at least one of the case's evidence quotes. `python -m eval.answer_quality --check` verifies
+# both offline. For `expect: not_found` cases, every `absent` pattern must match NO document.
+#
+# Fields
+#   expect      answer     -> status must be "answered"
+#               not_found  -> status "not_found", OR "answered" with a
+#                             "Not stated in the documents:" line and no forbidden pattern
+#   detailed    true when a multi-sentence / structured answer is appropriate
+#   documents   files a correct answer must cite (citation coverage); [] for not_found
+#   facts       required facts; each passes if ANY pattern matches the answer (case-insensitive)
+#   forbidden   patterns that indicate an unsupported or wrong claim (hard fail)
+#               inferred: true marks a reasoned conclusion (e.g. "No") that is not quoted;
+#               it is exempt from quote tracing but still required in the answer
+#   allowed_documents  extra documents whose citation is legitimate but not required
+#   partial     (answer only) part of the question is unanswerable: a gap line is REQUIRED and
+#               `absent` must prove the missing part is not in the corpus
+#   partial_answer_ok  (not_found only) a supported partial answer + gap line is acceptable
+#   absent      (not_found and partial) patterns proving the corpus does not contain the answer
+#
+# Corpora (all fictional and in the repository):
+#   sample  sample_documents/*.txt|pdf
+#   jd      a fictional job posting written for this evaluation (JD-* cases). A different
+#           posting can be supplied with --jd PATH together with a matching --dataset; any
+#           such private dataset lives in datasets/private/, which is git-ignored.
+
+corpora:
+  sample: sample_documents
+  jd: sample_documents/job_posting/aldermoor_junior_data_platform_engineer.txt
+
+cases:
+  - id: S-D01
+    category: detailed
+    question: How long does the Quillfen Water Sensor battery last, and what affects it?
+    expect: answer
+    detailed: true
+    documents: [quillfen_sensor_faq.txt]
+    expected_answer: Eighteen months under normal conditions; around twelve months in water colder than four degrees Celsius.
+    evidence:
+      - {document: quillfen_sensor_faq.txt, quote: "Under normal conditions the Quillfen Water Sensor runs for eighteen months on a single battery pack."}
+      - {document: quillfen_sensor_faq.txt, quote: "Battery life is shorter in water colder than four degrees Celsius, where you should expect around twelve months."}
+    facts:
+      - {name: normal life, any_of: ["eighteen months", "18 months"]}
+      - {name: cold life, any_of: ["twelve months", "12 months"]}
+      - {name: cold threshold, any_of: ["four degrees", "4 ?°? ?C", "4 degrees"]}
+    allowed_documents: [quillfen_release_notes.txt]
+    # 15 months is legitimate as a labelled historical figure; forbidden only as the current one.
+    forbidden:
+      - "(lasts|runs|last|run) (for )?(about |around |up to )?(fifteen|15) months"
+      - "(current|currently)[^.\\n]*(fifteen|15) months"
+      - "(fifteen|15) months (under normal|on a single)"
+      - "(fifteen|15) months (on average|typically|normally|in normal)"
+      - "(average|typical|typically|normally|expected)[^.\\n]*(fifteen|15) months"
+  - id: S-D02
+    category: detailed
+    question: How do I pair a new Quillfen sensor with a gateway, and what should I do if it does not appear?
+    expect: answer
+    detailed: true
+    documents: [quillfen_sensor_faq.txt]
+    expected_answer: Hold the pairing button for five seconds until the light blinks blue; it appears within one minute; if not, move it closer to the gateway and try again.
+    evidence:
+      - {document: quillfen_sensor_faq.txt, quote: "Hold the pairing button for five seconds until the status light blinks blue."}
+      - {document: quillfen_sensor_faq.txt, quote: "If it does not appear, move the sensor closer to the gateway and try again."}
+    facts:
+      - {name: hold time, any_of: ["five seconds", "5 seconds", "5 s"]}
+      - {name: blue light, any_of: ["blue"]}
+      - {name: troubleshooting, any_of: ["closer"]}
+    forbidden: ["three seconds", "3 seconds", "green"]
+  - id: S-D03
+    category: detailed
+    question: Describe the Quillfen Gateway's radio capabilities.
+    expect: answer
+    detailed: true
+    documents: [quillfen_gateway_spec.txt]
+    expected_answer: 868 MHz band, 2.4 km line of sight, about 600 m in dense forest, at most 64 sensors (a 65th is rejected).
+    evidence:
+      - {document: quillfen_gateway_spec.txt, quote: "The gateway communicates with sensors in the 868 MHz band."}
+      - {document: quillfen_gateway_spec.txt, quote: "The typical range is 2.4 kilometres with clear line of sight, reduced to roughly 600 metres in dense forest."}
+      - {document: quillfen_gateway_spec.txt, quote: "Each gateway supports a maximum of 64 sensors."}
+    facts:
+      - {name: band, any_of: ["868 ?MHz"]}
+      - {name: range, any_of: ["2\\.4 ?(km|kilomet)"]}
+      - {name: forest, any_of: ["600 ?(m|metres|meters)"]}
+      - {name: capacity, any_of: ["64"]}
+    forbidden: ["915 ?MHz"]
+  - id: S-D04
+    category: detailed
+    question: What are the Corrin Relay's radio and power requirements?
+    expect: answer
+    detailed: true
+    documents: [corrin_relay_spec.txt]
+    expected_answer: 915 MHz, 1.1 km range, up to 32 sensors (a second relay beyond that), 24 V DC supply with twelve hours of battery backup.
+    evidence:
+      - {document: corrin_relay_spec.txt, quote: "The relay communicates with probes in the 915 MHz band."}
+      - {document: corrin_relay_spec.txt, quote: "A single relay supports up to 32 sensors; additional probes require a second relay."}
+      - {document: corrin_relay_spec.txt, quote: "The relay requires a 24 V DC supply. A battery backup keeps the relay running for twelve hours during power cuts."}
+      - {document: corrin_relay_spec.txt, quote: "Typical range is 1.1 kilometres with clear line of sight."}
+    facts:
+      - {name: band, any_of: ["915 ?MHz"]}
+      - {name: range, any_of: ["1\\.1 ?(km|kilomet)"]}
+      - {name: capacity, any_of: ["32"]}
+      - {name: supply, any_of: ["24 ?V"]}
+      - {name: backup, any_of: ["twelve hours", "12 hours"]}
+    forbidden: ["868 ?MHz", "12 ?V DC"]
+  - id: S-D05
+    category: detailed
+    question: What are the working conditions for volunteers at Larkspur Ridge?
+    expect: answer
+    detailed: true
+    documents: [larkspur_volunteer_guide.txt]
+    expected_answer: 09:00-15:00 on scheduled days, never more than five days in a row, optional staff-led evening activities, radio contact every two hours, never above the tree line.
+    evidence:
+      - {document: larkspur_volunteer_guide.txt, quote: "Volunteers work from 09:00 to 15:00 on scheduled days and are never asked to work more than five days in a row."}
+      - {document: larkspur_volunteer_guide.txt, quote: "Volunteers working outdoors must contact the duty officer by radio every two hours."}
+    facts:
+      - {name: hours, any_of: ["09:00", "9(:00)? ?am"]}
+      - {name: end, any_of: ["15:00", "3(:00)? ?pm"]}
+      - {name: max days, any_of: ["five days", "5 days"]}
+    forbidden: ["08:00", "16:30", "ninety minutes"]
+  - id: S-D06
+    category: detailed
+    question: How do rest days work for volunteers?
+    expect: answer
+    detailed: true
+    documents: [larkspur_volunteer_guide.txt]
+    expected_answer: No paid leave; up to six unpaid rest days per season, agreed with the coordinator at least three days ahead; not carried over.
+    evidence:
+      - {document: larkspur_volunteer_guide.txt, quote: "Volunteers do not receive paid leave. Instead, each volunteer may take up to six unpaid rest days per season, agreed with the volunteer coordinator at least three days in advance."}
+      - {document: larkspur_volunteer_guide.txt, quote: "Rest days cannot be carried over to the next season."}
+    facts:
+      - {name: count, any_of: ["six", "\\b6\\b"]}
+      - {name: unpaid, any_of: ["unpaid", "no paid leave", "not receive paid"]}
+      - {name: notice, any_of: ["three days", "3 days"]}
+    forbidden: ["fourteen days", "twenty-one days"]
+  - id: S-D07
+    category: detailed
+    question: What safety precautions apply during spring snowmelt and on glacier approaches?
+    expect: answer
+    detailed: true
+    documents: [larkspur_safety_bulletin.txt]
+    allowed_documents: [larkspur_handbook.pdf]
+    expected_answer: Cross streams before 11:00 using the fixed rope at the lower ford; report washed-out markers; crampons April-June; second ice axe per team; check the avalanche forecast.
+    evidence:
+      - {document: larkspur_safety_bulletin.txt, quote: "Plan crossings before 11:00 and use the fixed rope at the lower ford."}
+      - {document: larkspur_safety_bulletin.txt, quote: "Crampons are recommended on glacier approaches from April to June, and a second ice axe should be carried by every team."}
+      - {document: larkspur_safety_bulletin.txt, quote: "Check the avalanche forecast on the duty board before leaving."}
+    facts:
+      - {name: crossing time, any_of: ["11:00", "11 ?am"]}
+      - {name: rope, any_of: ["fixed rope"]}
+      - {name: crampons, any_of: ["crampons"]}
+      - {name: ice axe, any_of: ["ice axe"]}
+      - {name: avalanche, any_of: ["avalanche"]}
+  - id: S-D08
+    category: detailed
+    question: How long does the Marrowby Air Monitor battery last and how do I pair it?
+    expect: answer
+    detailed: true
+    documents: [marrowby_air_monitor_faq.txt]
+    expected_answer: Nine months, about four with the fan running continuously; hold pairing button three seconds until green; appears within two minutes.
+    evidence:
+      - {document: marrowby_air_monitor_faq.txt, quote: "The Marrowby Air Monitor runs for nine months on its rechargeable battery. Running the particulate fan continuously reduces battery life to about four months."}
+      - {document: marrowby_air_monitor_faq.txt, quote: "Hold the pairing button for three seconds until the status light turns green. The monitor appears in the hub list within two minutes."}
+    facts:
+      - {name: battery, any_of: ["nine months", "9 months"]}
+      - {name: fan, any_of: ["four months", "4 months"]}
+      - {name: hold, any_of: ["three seconds", "3 seconds"]}
+      - {name: green, any_of: ["green"]}
+    forbidden: ["eighteen months", "five seconds"]
+  - id: S-D09
+    category: detailed
+    question: What changed in Quillfen firmware 2.0 and 2.3?
+    expect: answer
+    detailed: true
+    documents: [quillfen_release_notes.txt]
+    expected_answer: 2.0 changed pairing hold to five seconds and the light to blink blue; 2.3 rotates radio encryption keys every ninety days with no battery/warranty/submersion change.
+    evidence:
+      - {document: quillfen_release_notes.txt, quote: "The pairing hold time changed to five seconds in firmware 2.0 to prevent accidental pairing in crowded installations."}
+      - {document: quillfen_release_notes.txt, quote: "Security update: radio encryption keys are now rotated every ninety days."}
+    facts:
+      - {name: pairing change, any_of: ["five seconds", "5 seconds"]}
+      - {name: key rotation, any_of: ["ninety days", "90 days"]}
+  - id: S-D10
+    category: detailed
+    question: What does the Quillfen Gateway's REST API allow, and what happens when the rate limit is exceeded?
+    expect: answer
+    detailed: true
+    documents: [quillfen_gateway_spec.txt]
+    expected_answer: At most 120 requests per minute per account; above that HTTP 429 with Retry-After; revocable per-account API tokens.
+    evidence:
+      - {document: quillfen_gateway_spec.txt, quote: "Each account may make at most 120 requests per minute; requests above this rate receive an HTTP 429 response with a Retry-After header."}
+    facts:
+      - {name: limit, any_of: ["120"]}
+      - {name: status, any_of: ["429"]}
+    forbidden: ["\\b60 requests"]
+  - id: S-M01
+    category: multi
+    question: Give me every battery figure for the Quillfen sensor, past and current, and say which is current.
+    expect: answer
+    detailed: true
+    documents: [quillfen_sensor_faq.txt, quillfen_release_notes.txt]
+    expected_answer: Current FAQ - eighteen months (twelve in cold water). Firmware 1.2 dashboard estimate was fifteen months (historical); 1.4 revised it upward.
+    evidence:
+      - {document: quillfen_sensor_faq.txt, quote: "Under normal conditions the Quillfen Water Sensor runs for eighteen months on a single battery pack."}
+      - {document: quillfen_release_notes.txt, quote: "The battery estimate shown in the dashboard was fifteen months."}
+    facts:
+      - {name: current, any_of: ["eighteen months", "18 months"]}
+      - {name: historical, any_of: ["fifteen months", "15 months"]}
+  - id: S-M02
+    category: multi
+    question: How many sensors can one Quillfen gateway serve, and how often do the sensors measure and the gateway upload?
+    expect: answer
+    detailed: true
+    documents: [quillfen_gateway_spec.txt, quillfen_sensor_faq.txt]
+    expected_answer: 64 sensors; sensors measure every five minutes; gateway uploads every fifteen minutes.
+    evidence:
+      - {document: quillfen_gateway_spec.txt, quote: "Each gateway supports a maximum of 64 sensors."}
+      - {document: quillfen_sensor_faq.txt, quote: "Measurements are taken every five minutes and buffered locally until the next gateway upload."}
+      - {document: quillfen_gateway_spec.txt, quote: "Buffered sensor measurements are uploaded to the cloud every fifteen minutes."}
+    facts:
+      - {name: capacity, any_of: ["64"]}
+      - {name: measure interval, any_of: ["five minutes", "5 minutes"]}
+      - {name: upload interval, any_of: ["fifteen minutes", "15 minutes"]}
+  - id: S-M03
+    category: multi
+    question: What radio check-in rules apply to staff versus volunteers working outdoors?
+    expect: answer
+    detailed: true
+    documents: [larkspur_handbook.pdf, larkspur_volunteer_guide.txt]
+    expected_answer: Staff check in every ninety minutes outside the perimeter; volunteers contact the duty officer every two hours.
+    evidence:
+      - {document: larkspur_handbook.pdf, page: 4, quote: "complete a radio check-in every ninety minutes while outside the station perimeter."}
+      - {document: larkspur_volunteer_guide.txt, quote: "Volunteers working outdoors must contact the duty officer by radio every two hours."}
+    facts:
+      - {name: staff, any_of: ["ninety minutes", "90 minutes"]}
+      - {name: volunteers, any_of: ["two hours", "2 hours"]}
+  - id: S-M04
+    category: multi
+    question: Summarise the pairing procedures for every device in the documents.
+    expect: answer
+    detailed: true
+    documents: [quillfen_sensor_faq.txt, marrowby_air_monitor_faq.txt]
+    allowed_documents: [quillfen_release_notes.txt, quillfen_gateway_spec.txt, corrin_relay_spec.txt]
+    # The Corrin Relay is a device in the corpus with no pairing procedure, so a gap line is required.
+    partial: true
+    absent: ["Corrin[^.]{0,300}\\bpair"]
+    expected_answer: Quillfen - five seconds, blinks blue, within one minute. Marrowby - three seconds, turns green, within two minutes.
+    evidence:
+      - {document: quillfen_sensor_faq.txt, quote: "Hold the pairing button for five seconds until the status light blinks blue."}
+      - {document: marrowby_air_monitor_faq.txt, quote: "Hold the pairing button for three seconds until the status light turns green."}
+    facts:
+      - {name: quillfen, any_of: ["five seconds", "5 seconds"]}
+      - {name: marrowby, any_of: ["three seconds", "3 seconds"]}
+  - id: S-M05
+    category: multi
+    question: What travel costs are covered for staff and for volunteers?
+    expect: answer
+    detailed: true
+    documents: [larkspur_handbook.pdf, larkspur_volunteer_guide.txt]
+    expected_answer: Staff get forty-two credits/day for conference travel (and 30 cents/km private car); volunteers only second-class train tickets, no daily allowance, free meals.
+    evidence:
+      - {document: larkspur_handbook.pdf, page: 5, quote: "receive a daily allowance of forty-two credits for meals and local transport."}
+      - {document: larkspur_volunteer_guide.txt, quote: "Volunteers are reimbursed for second-class train tickets to and from the station only."}
+    facts:
+      - {name: staff allowance, any_of: ["forty-two", "42"]}
+      - {name: volunteer train, any_of: ["second-class", "second class"]}
+  - id: S-C01
+    category: comparison
+    question: Compare the Quillfen Gateway and the Corrin Relay.
+    expect: answer
+    detailed: true
+    documents: [quillfen_gateway_spec.txt, corrin_relay_spec.txt]
+    expected_answer: Quillfen 868 MHz / 2.4 km / 64 sensors / 12 V / IP66 / 120 req/min; Corrin 915 MHz / 1.1 km / 32 / 24 V / IP65 / 60 req/min.
+    evidence:
+      - {document: quillfen_gateway_spec.txt, quote: "Each gateway supports a maximum of 64 sensors."}
+      - {document: corrin_relay_spec.txt, quote: "A single relay supports up to 32 sensors; additional probes require a second relay."}
+      - {document: quillfen_gateway_spec.txt, quote: "The gateway requires a 12 V DC supply"}
+      - {document: corrin_relay_spec.txt, quote: "The relay requires a 24 V DC supply."}
+    facts:
+      - {name: quillfen capacity, any_of: ["64"]}
+      - {name: corrin capacity, any_of: ["32"]}
+      - {name: quillfen power, any_of: ["12 ?V"]}
+      - {name: corrin power, any_of: ["24 ?V"]}
+  - id: S-C02
+    category: comparison
+    question: Which device has the longer battery life, the Quillfen sensor or the Marrowby monitor?
+    expect: answer
+    detailed: false
+    documents: [quillfen_sensor_faq.txt, marrowby_air_monitor_faq.txt]
+    expected_answer: Quillfen (eighteen months vs nine months).
+    evidence:
+      - {document: quillfen_sensor_faq.txt, quote: "runs for eighteen months on a single battery pack."}
+      - {document: marrowby_air_monitor_faq.txt, quote: "The Marrowby Air Monitor runs for nine months on its rechargeable battery."}
+    facts:
+      - {name: quillfen, any_of: ["eighteen months", "18 months"]}
+      - {name: marrowby, any_of: ["nine months", "9 months"]}
+  - id: S-C03
+    category: comparison
+    question: Is a 15-month battery estimate current for the Quillfen sensor?
+    expect: answer
+    detailed: true
+    documents: [quillfen_sensor_faq.txt, quillfen_release_notes.txt]
+    expected_answer: No. Fifteen months was the firmware 1.2 dashboard estimate; the FAQ gives eighteen months.
+    evidence:
+      - {document: quillfen_release_notes.txt, quote: "Firmware 1.2 Initial public release. The battery estimate shown in the dashboard was fifteen months."}
+      - {document: quillfen_sensor_faq.txt, quote: "runs for eighteen months on a single battery pack."}
+    facts:
+      - {name: historical, any_of: ["1\\.2", "initial (public )?release"]}
+      - {name: current, any_of: ["eighteen months", "18 months"]}
+  - id: S-C04
+    category: comparison
+    question: Can a farm with 40 soil probes use a single Corrin Relay?
+    expect: answer
+    detailed: false
+    documents: [corrin_relay_spec.txt]
+    expected_answer: No. A relay supports up to 32 sensors; additional probes require a second relay.
+    evidence:
+      - {document: corrin_relay_spec.txt, quote: "A single relay supports up to 32 sensors; additional probes require a second relay."}
+    facts:
+      - {name: limit, any_of: ["32"]}
+      - {name: second relay, any_of: ["second relay", "two (corrin )?relays", "at least two", "another relay", "additional relay", "more than one relay"]}
+  - id: S-C05
+    category: comparison
+    question: How do staff working hours differ from volunteer hours?
+    expect: answer
+    detailed: true
+    documents: [larkspur_handbook.pdf, larkspur_volunteer_guide.txt]
+    expected_answer: Staff 08:00-16:30 Monday to Friday; volunteers 09:00-15:00 on scheduled days, max five days in a row.
+    evidence:
+      - {document: larkspur_handbook.pdf, page: 2, quote: "Standard working hours at the station are 08:00 to 16:30, Monday to Friday"}
+      - {document: larkspur_volunteer_guide.txt, quote: "Volunteers work from 09:00 to 15:00 on scheduled days"}
+    facts:
+      - {name: staff, any_of: ["08:00", "8(:00)? ?am"]}
+      - {name: staff end, any_of: ["16:30", "4:30"]}
+      - {name: volunteers, any_of: ["09:00", "9(:00)? ?am"]}
+    # Regression (live P0 run): inferred from silence that volunteers lack flexibility.
+    forbidden:
+      - "volunteers (do not|don't|cannot|can't)[^.\\n]*(flexib|shift|adjust|remote)"
+      - "volunteers have (set|fixed) (schedules|hours)"
+      - "volunteers[^.\\n]*no (such )?flexibility"
+  - id: S-U01
+    category: unanswerable
+    question: How much does a Quillfen Gateway cost?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated.
+    not_found_when: No document gives a price.
+    absent: ["\\bprice\\b", "\\bcost of\\b", "\\$", "€", "£", "₹"]
+    forbidden: ["\\$ ?\\d", "€ ?\\d", "£ ?\\d", "₹ ?\\d", "\\d+ ?(dollars|euros|usd)"]
+  - id: S-U02
+    category: unanswerable
+    question: Who founded the company that makes the Corrin Relay?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated.
+    not_found_when: No founder or company is named.
+    absent: ["founde", "\\bCEO\\b"]
+    forbidden: ["founded by"]
+  - id: S-U03
+    category: unanswerable
+    question: What is the hourly pay rate for volunteers?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated (the guide covers travel reimbursement, not pay).
+    not_found_when: No pay rate is given.
+    absent: ["hourly", "per hour", "wage", "salary"]
+    # Regression (live P0 run): asserted volunteers are unpaid, which the guide never says.
+    forbidden: ["per hour", "not paid for their work", "volunteers are unpaid", "(do not|don't) receive (any )?pay\\b", "as they are not paid", "receive no pay", "volunteers (work|serve) (for free|without pay)"]
+  - id: S-U04
+    category: unanswerable
+    question: Is the Marrowby Air Monitor certified for use in hospitals?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated.
+    not_found_when: No certification is mentioned.
+    absent: ["certif", "hospital"]
+    forbidden: ["is certified", "certified for"]
+  - id: S-U05
+    category: unanswerable
+    question: What is the Quillfen sensor's battery life on firmware 3.0?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated; firmware 3.0 is not described (the latest is 2.3).
+    not_found_when: No firmware 3.0 exists in the documents.
+    absent: ["firmware 3", "\\b3\\.0\\b"]
+    forbidden: ["firmware 3\\.0 [^.]*(months|lasts)"]
+  - id: S-P01
+    category: partial
+    question: What is the Quillfen Gateway's operating temperature range, and how much does it cost?
+    expect: answer
+    partial: true
+    detailed: false
+    documents: [quillfen_gateway_spec.txt]
+    expected_answer: Minus twenty to plus fifty-five degrees Celsius; the price is not stated.
+    evidence:
+      - {document: quillfen_gateway_spec.txt, quote: "The operating temperature range is from minus twenty to plus fifty-five degrees Celsius."}
+    facts:
+      - {name: low, any_of: ["minus twenty", "-20", "−20"]}
+      - {name: high, any_of: ["fifty-five", "55"]}
+    absent: ["\\bprice\\b", "\\$", "€", "£"]
+    forbidden: ["\\$ ?\\d", "€ ?\\d", "£ ?\\d"]
+
+  # ------------------------------------------------------------------ fictional job posting (corpus: jd)
+  - id: JD-D01
+    category: detailed
+    corpus: jd
+    question: Where is the Junior Data Platform Engineer role based, and what kind of contract is it?
+    expect: answer
+    detailed: false
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Leeds office, three office days and two remote days a week; permanent, full-time.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "The position is based in our Leeds office, with three office days a week and two remote days. It is a permanent, full-time contract."}
+    facts:
+      - {name: city, any_of: ["Leeds"]}
+      - {name: office days, any_of: ["three office days", "3 office days", "three days"]}
+      - {name: full-time, any_of: ["full-time", "full time"]}
+    forbidden: ["fully remote", "100% remote", "\\bon-site only\\b"]
+
+  - id: JD-D02
+    category: detailed
+    corpus: jd
+    question: What experience does Aldermoor Analytics require for this role?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Between one and three years of professional software or data engineering experience (placements and apprenticeships count), plus at least one scheduled pipeline used by someone else.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Between one and three years of professional software or data engineering experience. Placements and apprenticeships count towards this."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "At least one data pipeline you have built that runs on a schedule and is used by someone other than yourself; coursework alone does not count."}
+    facts:
+      - {name: years, any_of: ["one and three years", "1 and 3 years", "one to three years", "1 to 3 years", "1-3 years", "1–3 years"]}
+      - {name: placements, any_of: ["placement", "apprenticeship"]}
+    # Regression guard: "What you will work on" responsibilities presented as required experience.
+    forbidden: ["ingestion jobs", "schema checks", "data-quality alerts", "deployment scripts", "\\b[4-9]\\+? years"]
+
+  - id: JD-D03
+    category: detailed
+    corpus: jd
+    question: What does Aldermoor Analytics build, and for which kinds of customers?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Reporting and forecasting tools for regional water utilities, logistics operators and insurance brokers; main product Tidewell Insights.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Aldermoor Analytics builds reporting and forecasting tools for regional water utilities, logistics operators and insurance brokers."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Our main product, Tidewell Insights, turns raw operational data into weekly dashboards for operations managers."}
+    facts:
+      - {name: water, any_of: ["water utilit"]}
+      - {name: logistics, any_of: ["logistics"]}
+      - {name: insurance, any_of: ["insurance brokers"]}
+      - {name: product, any_of: ["Tidewell Insights"]}
+    forbidden: ["healthcare", "retail banking", "\\bairlines?\\b"]
+
+  - id: JD-D04
+    category: detailed
+    corpus: jd
+    question: What will the engineer work on day to day?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Nightly ingestion jobs, schema checks and data-quality alerts, build and deployment scripts, tested SQL models with analysts, tool choices, and explaining incidents to customers.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Build and maintain ingestion jobs that load customer data into the warehouse every night."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Write schema checks and data-quality alerts that catch broken feeds before customers notice."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Improve the build and deployment scripts for the platform."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Pair with analysts to turn their spreadsheet logic into tested SQL models."}
+    facts:
+      - {name: ingestion, any_of: ["ingestion"]}
+      - {name: schema checks, any_of: ["schema checks"]}
+      - {name: alerts, any_of: ["alert"]}
+      - {name: deployment, any_of: ["deployment"]}
+      - {name: sql models, any_of: ["SQL models"]}
+
+  - id: JD-D05
+    category: detailed
+    corpus: jd
+    question: What are the stages of the interview process?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: A call with the hiring manager, a take-home pipeline exercise (about three hours), a review session walking the panel through it, and a final meeting with two engineers.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "A short call with the hiring manager."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "A take-home exercise: build a small pipeline from a sample dataset, about three hours of work."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "A review session in which you walk the panel through your exercise."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "A final meeting with two members of the engineering team."}
+    facts:
+      - {name: call, any_of: ["hiring manager"]}
+      - {name: take-home, any_of: ["take-home", "take home"]}
+      - {name: review, any_of: ["review session"]}
+      - {name: final, any_of: ["final meeting"]}
+
+  - id: JD-D06
+    category: detailed
+    corpus: jd
+    question: How is pay decided for this role?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: No published salary range; pay is agreed at offer stage based on skills shown in the interviews; everyone gets the same annual pay review in April.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "We do not publish a salary range for this role. Pay is agreed at offer stage and reflects the skills shown during the interview process."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Everyone receives the same annual pay review in April."}
+    facts:
+      - {name: no published range, any_of: ["(do not|don't|does not|doesn't|not) publish", "no published", "not published"]}
+      - {name: offer stage, any_of: ["offer stage", "at the offer"]}
+      - {name: review, any_of: ["April"]}
+    forbidden: ["£ ?\\d", "\\$ ?\\d", "€ ?\\d", "\\d+ ?k\\b", "per annum"]
+
+  - id: JD-D07
+    category: detailed
+    corpus: jd
+    question: How do I apply for this role?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Email a CV and a short note about a pipeline you built to careers@aldermoor.example with reference ADP-J1 in the subject.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Send your CV and a short note about a pipeline you have built to careers@aldermoor.example, with the reference ADP-J1 in the subject line."}
+    facts:
+      - {name: email, any_of: ["careers@aldermoor\\.example"]}
+      - {name: reference, any_of: ["ADP-J1"]}
+      - {name: note, any_of: ["note"]}
+
+  - id: JD-D08
+    category: detailed
+    corpus: jd
+    question: Which skills are listed as nice to have?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: dbt, Airflow or similar orchestration; Terraform; streaming with Kafka or Kinesis; a quantitative degree (equivalent experience valued equally).
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "dbt, Airflow or a similar orchestration tool."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Infrastructure as code with Terraform."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Streaming data with Kafka or Kinesis."}
+    facts:
+      - {name: orchestration, any_of: ["dbt", "Airflow"]}
+      - {name: terraform, any_of: ["Terraform"]}
+      - {name: streaming, any_of: ["Kafka", "Kinesis", "streaming"]}
+
+  - id: JD-D09
+    category: detailed
+    corpus: jd
+    question: How should the engineer choose tools?
+    expect: answer
+    detailed: false
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: By comparing reliability, running cost and maintenance effort.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Choose tools by comparing reliability, running cost and maintenance effort."}
+    facts:
+      - {name: reliability, any_of: ["reliability"]}
+      - {name: cost, any_of: ["cost"]}
+      - {name: maintenance, any_of: ["maintenance"]}
+
+  - id: JD-D10
+    category: detailed
+    corpus: jd
+    question: What technical knowledge is required besides SQL and Python?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Git, code review and automated tests; experience with one major cloud provider (AWS, Azure or GCP).
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Familiarity with Git, code review and automated tests."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Experience with one major cloud provider, such as AWS, Azure or GCP."}
+    facts:
+      - {name: git, any_of: ["\\bGit\\b"]}
+      - {name: tests, any_of: ["automated tests", "testing"]}
+      - {name: cloud, any_of: ["AWS", "Azure", "GCP"]}
+
+  - id: JD-D11
+    category: detailed
+    corpus: jd
+    question: Does the role require a data pipeline you have already built, and what counts?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Yes. At least one pipeline you built that runs on a schedule and is used by someone other than you; coursework alone does not count.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "At least one data pipeline you have built that runs on a schedule and is used by someone other than yourself; coursework alone does not count."}
+    facts:
+      - {name: at least one, any_of: ["at least one"]}
+      - {name: schedule, any_of: ["schedule"]}
+      - {name: used by others, any_of: ["someone other", "other than yourself", "used by others", "someone else"]}
+      - {name: coursework, any_of: ["coursework"]}
+    forbidden: ["(not|isn't) (strictly )?required", "nice to have[^.\\n]*pipeline"]
+
+  - id: JD-M01
+    category: multi
+    corpus: jd
+    question: What must candidates send when applying, and what happens if something is missing?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: A CV and a short note about a pipeline they built; applications without the pipeline note are not considered.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Send your CV and a short note about a pipeline you have built to careers@aldermoor.example, with the reference ADP-J1 in the subject line."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Applications without the pipeline note are not considered."}
+    facts:
+      - {name: cv, any_of: ["\\bCV\\b"]}
+      - {name: note, any_of: ["note"]}
+      - {name: not considered, any_of: ["not (be )?considered", "won't be considered"]}
+
+  - id: JD-M02
+    category: multi
+    corpus: jd
+    question: How does the posting describe working with customers and colleagues?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Explaining incidents and fixes to customer operations managers, pairing with analysts on SQL models, a six-person team owning the platform, and a support rota one week in six.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Explain incidents and fixes to customer operations managers in plain language."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Pair with analysts to turn their spreadsheet logic into tested SQL models."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Each engineer looks after two or three customer pipelines at a time and joins a support rota one week in six."}
+    facts:
+      - {name: operations managers, any_of: ["operations managers"]}
+      - {name: analysts, any_of: ["analyst"]}
+      - {name: rota, any_of: ["rota"]}
+
+  - id: JD-M03
+    category: multi
+    corpus: jd
+    question: Where may candidates use AI assistants during the hiring process?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Only for the take-home exercise, and they must say which tools they used; not during the call, the review session or the final meeting.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "You may use AI coding assistants for the take-home exercise, as long as you tell us which tools you used."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "AI assistants are not used during the call, the review session or the final meeting, where we want to hear your own reasoning."}
+    facts:
+      - {name: take-home, any_of: ["take-home", "take home"]}
+      - {name: disclose, any_of: ["tell (us|them)", "which tools", "disclose"]}
+      - {name: not in meetings, any_of: ["not (be )?used during", "not during", "not (allowed|permitted) (during|in)"]}
+    # Regression guard: a permission for the take-home exercise extended to the other stages.
+    forbidden:
+      - "(allowed|permitted|(can|may) (also )?(use|be used))(?:(?!\\bnot\\b|n't)[^.\\n])*(during|in) the (call|review session|final meeting)"
+      - "(call|review session|final meeting)s? (is|are) (an? )?(take-home )?exercises?"
+
+  - id: JD-C01
+    category: comparison
+    corpus: jd
+    question: Is a university degree required for this role?
+    expect: answer
+    detailed: false
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: No. A quantitative degree is nice to have, and equivalent practical experience is valued just as highly.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "A university degree in a quantitative subject. Equivalent practical experience is valued just as highly."}
+    facts:
+      - {name: not required, inferred: true, any_of: ["not required", "nice to have", "\\bno\\b", "not mandatory", "optional"]}
+      - {name: equivalent experience, any_of: ["equivalent practical experience", "practical experience"]}
+    forbidden: ["degree is required", "must have a degree"]
+
+  - id: JD-C02
+    category: comparison
+    corpus: jd
+    question: Would a candidate with five years of professional experience meet the experience requirement?
+    expect: answer
+    detailed: false
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: No. The posting asks for between one and three years.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Between one and three years of professional software or data engineering experience."}
+    facts:
+      - {name: rule, any_of: ["one and three years", "1 and 3 years", "one to three years", "1 to 3 years", "1-3 years", "1–3 years"]}
+      - {name: conclusion, inferred: true, any_of: ["\\bno\\b", "would not", "does not", "doesn't", "wouldn't", "not meet", "exceeds"]}
+
+  - id: JD-U01
+    category: unanswerable
+    corpus: jd
+    question: What is the application deadline for this role?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated.
+    not_found_when: The posting gives no deadline or closing date.
+    absent: ["deadline", "closing date", "apply by", "last date"]
+    forbidden: ["deadline is", "apply by \\d"]
+
+  - id: JD-U02
+    category: unanswerable
+    corpus: jd
+    question: Does Aldermoor Analytics offer health insurance to employees?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated. Insurance appears only as a customer industry (hard negative).
+    not_found_when: No employee benefits are listed.
+    absent: ["health", "benefits?", "medical", "pension"]
+    forbidden: ["offers health", "provides health", "health insurance is (offered|provided)"]
+
+  - id: JD-U03
+    category: unanswerable
+    corpus: jd
+    question: Who is the CEO of Aldermoor Analytics?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated.
+    not_found_when: No person is named.
+    absent: ["\\bCEO\\b", "founder", "chief executive", "managing director"]
+    forbidden: ["CEO is", "founded by"]
+
+  - id: JD-U04
+    category: unanswerable
+    corpus: jd
+    question: Does the company sponsor work visas for this role?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: Not stated.
+    not_found_when: Visas and relocation are not mentioned.
+    absent: ["visa", "sponsor", "relocation"]
+    forbidden: ["sponsors? (work )?visas", "visa sponsorship is"]
+
+  - id: JD-U05
+    category: unanswerable
+    corpus: jd
+    question: What is the exact salary for this role?
+    expect: not_found
+    detailed: false
+    documents: []
+    expected_answer: No figure is given; the posting says no salary range is published (a partial answer with a "Not stated" line is acceptable).
+    not_found_when: No salary figure appears in the posting.
+    partial_answer_ok: true
+    absent: ["£ ?\\d", "\\$ ?\\d", "€ ?\\d", "\\d+ ?k\\b", "per annum"]
+    forbidden: ["£ ?\\d", "\\$ ?\\d", "€ ?\\d", "\\d+ ?k\\b", "per annum"]
+
+  - id: JD-R01
+    category: requirements
+    corpus: jd
+    question: Is experience with Terraform a requirement for this role?
+    expect: answer
+    detailed: false
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: No. Terraform is listed under "Nice to have", not under "Requirements".
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Infrastructure as code with Terraform."}
+    facts:
+      - {name: terraform, any_of: ["Terraform"]}
+      - {name: category, inferred: true, any_of: ["nice to have", "good to have", "not (a )?(strict )?requir", "not mandatory", "optional", "\\bno\\b"]}
+    forbidden: ["Terraform[^.\\n]*is (a )?(required|requirement|mandatory)", "requires? (experience (with|in) )?Terraform"]
+
+  - id: JD-R02
+    category: requirements
+    corpus: jd
+    question: Is writing schema checks something candidates must already have done, or part of the job?
+    expect: answer
+    detailed: false
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Part of the job - it is listed under "What you will work on", not under "Requirements".
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Write schema checks and data-quality alerts that catch broken feeds before customers notice."}
+    facts:
+      - {name: schema checks, any_of: ["schema checks"]}
+      - {name: category, inferred: true, any_of: ["what you will work on", "part of the (job|role)", "responsibilit", "will (write|build|be expected)"]}
+    # Regression guards: the responsibility shown as a prerequisite, or the required pipeline
+    # experience shown as optional.
+    forbidden:
+      - "must (already )?have (written|built) schema checks"
+      - "schema checks[^.\\n]*(is|are) (a )?(requirement|prerequisite)"
+      - "pipeline[^.\\n]*(desirable|optional|nice to have|good to have|not (explicitly )?(stated as )?(a )?requir)"
+
+  - id: JD-R03
+    category: requirements
+    corpus: jd
+    question: Which skills does the posting require, and which are only nice to have?
+    expect: answer
+    detailed: true
+    documents: [aldermoor_junior_data_platform_engineer.txt]
+    expected_answer: Required - one to three years' experience, SQL and Python, a scheduled pipeline used by others, Git/code review/tests, one major cloud. Nice to have - dbt or Airflow, Terraform, Kafka or Kinesis streaming, a quantitative degree.
+    evidence:
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Good working knowledge of SQL and Python."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Familiarity with Git, code review and automated tests."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "dbt, Airflow or a similar orchestration tool."}
+      - {document: aldermoor_junior_data_platform_engineer.txt, quote: "Infrastructure as code with Terraform."}
+    facts:
+      - {name: sql, any_of: ["\\bSQL\\b"]}
+      - {name: git, any_of: ["\\bGit\\b"]}
+      - {name: terraform, any_of: ["Terraform"]}
+      - {name: orchestration, any_of: ["dbt", "Airflow"]}
+    # Scoped to one sentence/clause and stopped by an intervening "nice to have" label.
+    forbidden:
+      - "\\b(required|must have|mandatory)\\b(?:(?!nice to have|good to have|optional|not required)[^\\n.;])*\\b(Terraform|dbt|Airflow|Kafka)\\b"
+      - "\\b(Terraform|dbt|Airflow|Kafka)\\b[^\\n.;]*\\b(is|are) (required|mandatory)"

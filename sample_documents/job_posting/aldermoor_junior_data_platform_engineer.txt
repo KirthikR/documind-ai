@@ -1,0 +1,48 @@
+Aldermoor Analytics - Junior Data Platform Engineer (fictional posting)
+
+This job posting is a fictional document written for testing a document question-answering system. Aldermoor Analytics is not a real company.
+
+About us
+Aldermoor Analytics builds reporting and forecasting tools for regional water utilities, logistics operators and insurance brokers. Our main product, Tidewell Insights, turns raw operational data into weekly dashboards for operations managers.
+
+Location and contract
+The position is based in our Leeds office, with three office days a week and two remote days. It is a permanent, full-time contract.
+
+The team
+You will join a team of six engineers who own the data platform end to end. Each engineer looks after two or three customer pipelines at a time and joins a support rota one week in six.
+
+What you will work on
+- Build and maintain ingestion jobs that load customer data into the warehouse every night.
+- Write schema checks and data-quality alerts that catch broken feeds before customers notice.
+- Improve the build and deployment scripts for the platform.
+- Pair with analysts to turn their spreadsheet logic into tested SQL models.
+- Choose tools by comparing reliability, running cost and maintenance effort.
+- Explain incidents and fixes to customer operations managers in plain language.
+
+Requirements
+- Between one and three years of professional software or data engineering experience. Placements and apprenticeships count towards this.
+- Good working knowledge of SQL and Python.
+- At least one data pipeline you have built that runs on a schedule and is used by someone other than yourself; coursework alone does not count.
+- Familiarity with Git, code review and automated tests.
+- Experience with one major cloud provider, such as AWS, Azure or GCP.
+
+Nice to have
+- dbt, Airflow or a similar orchestration tool.
+- Infrastructure as code with Terraform.
+- Streaming data with Kafka or Kinesis.
+- A university degree in a quantitative subject. Equivalent practical experience is valued just as highly.
+
+Pay
+We do not publish a salary range for this role. Pay is agreed at offer stage and reflects the skills shown during the interview process. Everyone receives the same annual pay review in April.
+
+Interview process
+1. A short call with the hiring manager.
+2. A take-home exercise: build a small pipeline from a sample dataset, about three hours of work.
+3. A review session in which you walk the panel through your exercise.
+4. A final meeting with two members of the engineering team.
+
+Use of AI assistants
+You may use AI coding assistants for the take-home exercise, as long as you tell us which tools you used. AI assistants are not used during the call, the review session or the final meeting, where we want to hear your own reasoning.
+
+How to apply
+Send your CV and a short note about a pipeline you have built to careers@aldermoor.example, with the reference ADP-J1 in the subject line. Applications without the pipeline note are not considered.

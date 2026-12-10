@@ -1,0 +1,7 @@
+Kestrel Sound Ferry - Passenger Facts (fictional, synthetic test document)
+
+The Kestrel Sound ferry crosses from Morwick Pier to Fenn Island in 50 minutes.
+The first sailing departs at 08:30 and the last returns at 18:00.
+The vessel is named the Silver Tern and carries up to 80 passengers.
+Bicycles cost 2 credits and dogs are not permitted on board.
+A single adult fare costs 6 credits.

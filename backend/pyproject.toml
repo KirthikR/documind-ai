@@ -1,0 +1,43 @@
+[project]
+name = "documind-backend"
+version = "0.1.0"
+description = "DocuMind AI backend: FastAPI service for document question answering."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.32,<1.0",
+    "pydantic-settings>=2.6,<3.0",
+    "chromadb>=1.0,<2.0",
+    "openai>=1.50,<3.0",            # embeddings API, typed errors, built-in retry/backoff
+    "pymupdf>=1.24,<2.0",           # per-page PDF text extraction (AGPL-3.0, see README)
+    "tiktoken>=0.8,<1.0",           # token counts matching text-embedding-3-small
+    # Low-level streaming multipart parser. finalize() does not validate the end state in
+    # 0.0.x, so app/ingestion/upload.py tracks on_end itself; re-check on upgrade.
+    "python-multipart>=0.0.18,<0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9.0",
+    "httpx>=0.28,<1.0",
+    "ruff>=0.8,<1.0",
+    "pyyaml>=6.0,<7.0",  # tests/test_compose_isolation.py parses the Compose files
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

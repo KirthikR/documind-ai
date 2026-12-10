@@ -1,0 +1,27 @@
+Quillfen Water Sensor - Frequently Asked Questions (fictional product)
+
+This FAQ describes the Quillfen Water Sensor, a fictional device invented for testing a document question-answering system. It is not a real product.
+
+How long does the battery last?
+Under normal conditions the Quillfen Water Sensor runs for eighteen months on a single battery pack. Battery life is shorter in water colder than four degrees Celsius, where you should expect around twelve months.
+
+How do I pair a new sensor with a gateway?
+Hold the pairing button for five seconds until the status light blinks blue. The sensor then appears in the gateway dashboard within one minute. If it does not appear, move the sensor closer to the gateway and try again.
+
+How deep can the sensor be submerged?
+The housing is rated for continuous submersion at depths of up to three metres. Deeper installation voids the warranty.
+
+How often is the firmware updated?
+Firmware updates are released monthly and are installed automatically overnight when the sensor is connected to a gateway. Updates never erase stored measurements.
+
+What does the warranty cover?
+The Quillfen Water Sensor has a two-year limited warranty covering manufacturing defects. Damage caused by freezing, impact or installation below the rated depth is not covered.
+
+How do I perform a factory reset?
+Remove the battery pack, wait thirty seconds, then hold the pairing button while reinserting the battery. Keep holding for ten seconds. A factory reset removes the pairing and all calibration settings.
+
+Which measurements does the sensor record?
+The sensor records water temperature, conductivity and turbidity. Measurements are taken every five minutes and buffered locally until the next gateway upload.
+
+How should the sensor be cleaned?
+Rinse the probe with fresh water after each retrieval and wipe the turbidity window with the supplied soft cloth. Do not use solvents or abrasive brushes, which scratch the optical window.
